@@ -45,6 +45,7 @@
       repeating-linear-gradient(90deg, rgba(76,155,232,0.06) 0px, rgba(76,155,232,0.06) 1px, transparent 1px, transparent 40px);
   }
   *{box-sizing:border-box;}
+  html, body{overflow-x:hidden; width:100%;}
   body{
     margin:0;
     background:var(--sand);
@@ -107,11 +108,15 @@
   .toggle button.active[data-type="run"]{background:var(--rust);color:var(--bone);}
 
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:14px;}
+  @media (max-width:480px){
+    .grid{grid-template-columns:1fr 1fr;}
+    .grid > div:has(.timefields){grid-column:1 / -1;}
+  }
   label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--steel);margin-bottom:4px;}
   input,textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bone);font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--ink);}
   textarea{font-family:'Inter',sans-serif;resize:vertical;min-height:36px;}
   .timefields{display:flex;gap:6px;align-items:center;}
-  .timefields input{text-align:center;}
+  .timefields input{text-align:center;flex:1;min-width:0;}
   .weight-field{display:none;}
   .weight-field.show{display:block;}
 
@@ -145,14 +150,6 @@
   .del{cursor:pointer;color:var(--steel);border:none;background:none;font-size:16px;}
   .del:hover{color:var(--rust);}
   .empty{color:var(--steel);font-size:13px;padding:16px 0;text-align:center;}
-
-  .board-row{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);}
-  .board-row:last-child{border-bottom:none;}
-  .board-rank{font-family:'Oswald',sans-serif;font-weight:700;font-size:16px;color:var(--steel);min-width:18px;}
-  .board-dist{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px;}
-  .board-meta{font-size:11px;color:var(--steel);margin-left:auto;text-align:right;}
-  .board-empty{font-size:12px;color:var(--steel);padding:8px 0;}
-  @media (max-width:560px){ .board-grid{grid-template-columns:1fr !important;} }
 </style>
 </head>
 <body>
@@ -239,11 +236,11 @@
       <div>
         <label>Time</label>
         <div class="timefields">
-          <input type="number" id="hh" min="0" placeholder="hh" style="width:50px">
+          <input type="number" id="hh" min="0" placeholder="hh">
           <span>:</span>
-          <input type="number" id="mm" min="0" max="59" placeholder="mm" style="width:50px">
+          <input type="number" id="mm" min="0" max="59" placeholder="mm">
           <span>:</span>
-          <input type="number" id="ss" min="0" max="59" placeholder="ss" style="width:50px">
+          <input type="number" id="ss" min="0" max="59" placeholder="ss">
         </div>
       </div>
       <div class="weight-field show" id="weightField">
@@ -272,20 +269,6 @@
     <div class="chartwrap"><canvas id="weeklyChart"></canvas></div>
     <h2 style="margin-top:22px;">Pace trend</h2>
     <div class="chartwrap"><canvas id="paceChart"></canvas></div>
-  </div>
-
-  <div class="card">
-    <h2>Leaderboard — starred top rucks/runs</h2>
-    <div class="board-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-      <div>
-        <div style="font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--olive);margin-bottom:8px;">Rucks</div>
-        <div id="ruckBoard"></div>
-      </div>
-      <div>
-        <div style="font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--rust);margin-bottom:8px;">Runs</div>
-        <div id="runBoard"></div>
-      </div>
-    </div>
   </div>
 
   <div class="card">
@@ -782,28 +765,11 @@ function renderLog(){
   });
 }
 
-function renderLeaderboard(){
-  const marked = arr => arr.filter(e=>e.top).slice().sort((a,b)=>b.distance-a.distance);
-  const rucks = marked(entries.filter(e=>e.type==='ruck'));
-  const runs = marked(entries.filter(e=>e.type==='run'));
-
-  const rowHtml = (e, i) => `
-    <div class="board-row">
-      <span class="board-rank">${i+1}</span>
-      <span class="board-dist">${e.distance.toFixed(1)} mi</span>
-      <span class="board-meta">${e.date}${e.type==='ruck' && e.weight ? ' · ' + e.weight + ' lb' : ''}${e.seconds ? ' · ' + paceStr(e.distance, e.seconds) : ''}</span>
-    </div>`;
-
-  $('ruckBoard').innerHTML = rucks.length ? rucks.map(rowHtml).join('') : '<div class="board-empty">No rucks starred yet — tap ☆ in the log to add one.</div>';
-  $('runBoard').innerHTML = runs.length ? runs.map(rowHtml).join('') : '<div class="board-empty">No runs starred yet — tap ☆ in the log to add one.</div>';
-}
-
 function render(){
   renderRaceTag();
   renderStats();
   renderChart();
   renderPaceChart();
-  renderLeaderboard();
   renderLog();
 }
 
