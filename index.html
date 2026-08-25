@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Dromos</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -113,7 +113,7 @@
     .grid > div:has(.timefields){grid-column:1 / -1;}
   }
   label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--steel);margin-bottom:4px;}
-  input,textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bone);font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--ink);}
+  input,textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bone);font-family:'IBM Plex Mono',monospace;font-size:16px;color:var(--ink);}
   textarea{font-family:'Inter',sans-serif;resize:vertical;min-height:36px;}
   .timefields{display:flex;gap:6px;align-items:center;}
   .timefields input{text-align:center;flex:1;min-width:0;}
@@ -139,14 +139,17 @@
   .filters button{border:1px solid var(--ink);background:none;padding:6px 16px;border-radius:16px;font-size:12px;text-transform:uppercase;letter-spacing:1px;cursor:pointer;font-family:'Inter',sans-serif;font-weight:500;}
   .filters button.active{background:var(--ink);color:var(--bone);}
 
-  table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
-  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--steel);padding:6px 8px;border-bottom:2px solid var(--ink);}
-  th.notes-col, td.notes{width:26%;}
-  th:not(.notes-col):not(.del-col){width:auto;}
-  td{padding:8px;border-bottom:1px solid var(--line);font-family:'IBM Plex Mono',monospace;}
-  td.notes{font-family:'Inter',sans-serif;color:var(--steel);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;cursor:default;}
-  tr.ruck td.type{color:var(--olive);font-weight:600;}
-  tr.run td.type{color:var(--rust);font-weight:600;}
+  .log-row{border:1px solid var(--line);border-left:4px solid var(--olive);border-radius:8px;padding:10px 12px;margin-bottom:10px;}
+  .log-row.run{border-left-color:var(--rust);}
+  .log-row .toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .log-row .type-date{display:flex;align-items:baseline;gap:8px;min-width:0;}
+  .log-row .type{font-family:'Oswald',sans-serif;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;color:var(--olive);}
+  .log-row.run .type{color:var(--rust);}
+  .log-row .rowdate{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--steel);}
+  .log-row .actions{display:flex;gap:12px;flex-shrink:0;}
+  .log-row .stats{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:14px;}
+  .log-row .stat-lbl{font-size:9px;text-transform:uppercase;letter-spacing:0.5px;color:var(--steel);font-family:'Inter',sans-serif;display:block;}
+  .log-row .rownotes{margin-top:8px;font-family:'Inter',sans-serif;color:var(--steel);font-size:12px;white-space:normal;word-break:break-word;}
   .del{cursor:pointer;color:var(--steel);border:none;background:none;font-size:16px;}
   .del:hover{color:var(--rust);}
   .empty{color:var(--steel);font-size:13px;padding:16px 0;text-align:center;}
@@ -175,11 +178,6 @@
   <div class="quotestrip" id="quoteStrip">
     <div class="qtext" id="quoteText"></div>
     <div class="qattr" id="quoteAttr"></div>
-  </div>
-
-  <div class="banner" id="saveBanner" style="display:none;background:#F0DCC9;border:1px solid var(--rust);color:var(--ink);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-    <span id="saveBannerText">Couldn't save to storage. Retrying…</span>
-    <button id="saveBannerRetry" style="border:1px solid var(--ink);background:none;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;">Retry now</button>
   </div>
 
   <div class="card" id="trackerCard" style="display:none;">
@@ -284,12 +282,7 @@
         <option value="weight">Sort: heaviest ruck</option>
       </select>
     </div>
-    <table id="logTable">
-      <thead>
-        <tr><th>Date</th><th>Type</th><th>Dist</th><th>Time</th><th>Pace</th><th>Wt</th><th class="notes-col">Notes</th><th style="width:28px;">Top</th><th class="del-col" style="width:32px;"></th></tr>
-      </thead>
-      <tbody id="logBody"></tbody>
-    </table>
+    <div id="logBody"></div>
     <div class="empty" id="emptyMsg" style="display:none;">No entries yet. Log your first ruck or run above.</div>
   </div>
 
@@ -554,28 +547,18 @@ async function loadData(){
   render();
 }
 
-function showBanner(msg){
-  $('saveBannerText').textContent = msg;
-  $('saveBanner').style.display = 'flex';
-}
-
 async function saveEntries(){
   try{ localStorage.setItem('ruck-run-entries', JSON.stringify(entries)); }
-  catch(err){ console.error('save failed', err); showBanner("Couldn't save — your browser's storage may be full."); }
+  catch(err){ console.error('save failed', err); }
 }
 async function saveRace(){
   try{ localStorage.setItem('race-info', JSON.stringify(raceInfo)); }
-  catch(err){ console.error('save failed', err); showBanner("Couldn't save race settings."); }
+  catch(err){ console.error('save failed', err); }
 }
 async function saveSettings(){
   try{ localStorage.setItem('settings', JSON.stringify(settings)); }
-  catch(err){ console.error('save failed', err); showBanner("Couldn't save settings."); }
+  catch(err){ console.error('save failed', err); }
 }
-
-$('saveBannerRetry').addEventListener('click', async () => {
-  $('saveBanner').style.display = 'none';
-  await saveEntries(); await saveRace(); await saveSettings();
-});
 
 function renderRaceTag(){
   $('raceName').textContent = raceInfo.name ? raceInfo.name : 'Set your race →';
@@ -737,17 +720,25 @@ function renderLog(){
 
   $('emptyMsg').style.display = filtered.length ? 'none' : 'block';
   $('logBody').innerHTML = filtered.map(e => `
-    <tr class="${e.type}">
-      <td>${e.date}</td>
-      <td class="type">${e.type}</td>
-      <td>${e.distance.toFixed(1)} mi</td>
-      <td>${fmtTime(e.seconds)}</td>
-      <td>${paceStr(e.distance, e.seconds)}</td>
-      <td>${e.type==='ruck' && e.weight ? e.weight + ' lb' : '—'}</td>
-      <td class="notes" title="${e.notes ? e.notes.replace(/</g,'&lt;').replace(/"/g,'&quot;') : ''}">${e.notes ? e.notes.replace(/</g,'&lt;') : ''}</td>
-      <td><button class="star" data-id="${e.id}" title="${e.top ? 'Remove from leaderboard' : 'Mark as top ' + e.type}" aria-label="Toggle top ${e.type}" style="border:none;background:none;cursor:pointer;font-size:16px;color:${e.top ? 'var(--rust)' : 'var(--line)'};">${e.top ? '★' : '☆'}</button></td>
-      <td><button class="del" data-id="${e.id}" title="Delete entry" aria-label="Delete entry">✕</button></td>
-    </tr>
+    <div class="log-row ${e.type}">
+      <div class="toprow">
+        <div class="type-date">
+          <span class="type">${e.type}</span>
+          <span class="rowdate">${e.date}</span>
+        </div>
+        <div class="actions">
+          <button class="star" data-id="${e.id}" title="${e.top ? 'Remove from leaderboard' : 'Mark as top ' + e.type}" aria-label="Toggle top ${e.type}" style="border:none;background:none;cursor:pointer;font-size:16px;color:${e.top ? 'var(--rust)' : 'var(--line)'};">${e.top ? '★' : '☆'}</button>
+          <button class="del" data-id="${e.id}" title="Delete entry" aria-label="Delete entry">✕</button>
+        </div>
+      </div>
+      <div class="stats">
+        <div><span class="stat-lbl">Dist</span>${e.distance.toFixed(1)} mi</div>
+        <div><span class="stat-lbl">Time</span>${fmtTime(e.seconds)}</div>
+        <div><span class="stat-lbl">Pace</span>${paceStr(e.distance, e.seconds)}</div>
+        ${e.type==='ruck' && e.weight ? `<div><span class="stat-lbl">Wt</span>${e.weight} lb</div>` : ''}
+      </div>
+      ${e.notes ? `<div class="rownotes">${e.notes.replace(/</g,'&lt;')}</div>` : ''}
+    </div>
   `).join('');
 
   document.querySelectorAll('.del').forEach(btn=>{
